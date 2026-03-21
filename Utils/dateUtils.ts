@@ -1,8 +1,10 @@
 export function getFormattedTodayDate(): string {
-  const today = new Date();
-  return [
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-    today.getFullYear()
-  ].join('-');
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric'
+  });
+  const dateStr = formatter.format(new Date());
+  return dateStr.replace(/\//g, '-');
 }

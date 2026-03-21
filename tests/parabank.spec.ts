@@ -12,7 +12,7 @@ test.describe.serial('ParaBank End-to-End Account Flow', () => {
   let newAccountNumber: string; // Shared state between UI and API tests
 
   test('Create new Saving account, Transfer funds & Pay Bill', async ({ page, openAccountPage, accountsPage, transferFundsPage, billPayPage, loginPage }) => {
-    
+
     await test.step('Navigate and Login', async () => {
       Logger.info('Navigating to ParaBank login page');
       await loginPage.navigate();
@@ -48,17 +48,6 @@ test.describe.serial('ParaBank End-to-End Account Flow', () => {
       await billPayPage.payBill(newAccountNumber, billAmount.amount);
       Logger.info('Bill payment completed');
     });
-
-    /*
-    await test.step('Open new tab window', async () => {
-      Logger.info('Opening new tab and switching context');
-      const [newPage] = await Promise.all([
-        page.waitForEvent('popup'),
-        page.click('text=Open New Tab') // Fixed Promise.all inner await error
-      ]);
-      expect(newPage).not.toBeNull();
-    });
-    */
   });
 
   test('Find Transactions API Response', async ({ request }) => {

@@ -24,7 +24,8 @@ export class TransactionsAPI {
                 timeout: 30000
             }
         );
+        const textResponse = await response.text();
         expect(response.ok(), expectMessages.apiResponseSuccess).toBeTruthy();
-        return await response.json();
+        return textResponse ? JSON.parse(textResponse) : [];
     }
 }
