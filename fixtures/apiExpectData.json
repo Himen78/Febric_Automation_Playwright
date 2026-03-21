@@ -1,0 +1,10 @@
+{
+  "transactionProperties": [
+    "id",
+    "accountId",
+    "type",
+    "amount",
+    "date",
+    "description"
+  ]
+}

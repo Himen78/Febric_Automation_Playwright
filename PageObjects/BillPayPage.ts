@@ -1,9 +1,8 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
+import { BasePage } from './BasePage';
 import billPayData from '../fixtures/billPayData.json';
 
-
-export class BillPayPage {
-  readonly page: Page;
+export class BillPayPage extends BasePage {
   readonly billPayLink: Locator;
   readonly payeeName: Locator;
   readonly address: Locator;
@@ -12,14 +11,14 @@ export class BillPayPage {
   readonly zipCode: Locator;
   readonly phone: Locator;
   readonly account: Locator;
+  readonly verifyAccount: Locator;
   readonly amount: Locator;
   readonly fromAccount: Locator;
   readonly sendPaymentButton: Locator;
   readonly confirmationMessage: Locator;
-  readonly verifyAccount: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.billPayLink = page.locator('text=Bill Pay');
     this.payeeName = page.locator('input[name="payee.name"]');
     this.address = page.locator('input[name="payee.address.street"]');
@@ -36,42 +35,40 @@ export class BillPayPage {
   }
 
   async payBill(fromAccount: string, amount: string) {
-    await this.billPayLink.click();
-    await expect(this.page).toHaveURL(/billpay/);
+    await this.clickElement(this.billPayLink, 'Bill Pay Link');
+    await this.expectUrlMatch(/billpay/);
 
-    await this.payeeName.fill(billPayData.payeeName);
-    await expect(this.payeeName).toHaveValue(billPayData.payeeName);
+    await this.fillElement(this.payeeName, billPayData.payeeName, 'Payee Name');
+    await this.expectValue(this.payeeName, billPayData.payeeName, 'Payee Name');
 
-    await this.address.fill(billPayData.address);
-    await expect(this.address).toHaveValue(billPayData.address);
+    await this.fillElement(this.address, billPayData.address, 'Address');
+    await this.expectValue(this.address, billPayData.address, 'Address');
 
-    await this.city.fill(billPayData.city);
-    await expect(this.city).toHaveValue(billPayData.city);
+    await this.fillElement(this.city, billPayData.city, 'City');
+    await this.expectValue(this.city, billPayData.city, 'City');
 
-    await this.state.fill(billPayData.state);
-    await expect(this.state).toHaveValue(billPayData.state);
+    await this.fillElement(this.state, billPayData.state, 'State');
+    await this.expectValue(this.state, billPayData.state, 'State');
 
-    await this.zipCode.fill(billPayData.zipCode);
-    await expect(this.zipCode).toHaveValue(billPayData.zipCode);
+    await this.fillElement(this.zipCode, billPayData.zipCode, 'Zip Code');
+    await this.expectValue(this.zipCode, billPayData.zipCode, 'Zip Code');
 
-    await this.phone.fill(billPayData.phone);
-    await expect(this.phone).toHaveValue(billPayData.phone);
+    await this.fillElement(this.phone, billPayData.phone, 'Phone');
+    await this.expectValue(this.phone, billPayData.phone, 'Phone');
 
-    await this.account.fill(billPayData.account);
-    await expect(this.account).toHaveValue(billPayData.account);
+    await this.fillElement(this.account, billPayData.account, 'Account');
+    await this.expectValue(this.account, billPayData.account, 'Account');
 
-    await this.verifyAccount.fill(billPayData.verifyAccount);
-    await expect(this.verifyAccount).toHaveValue(billPayData.verifyAccount);
+    await this.fillElement(this.verifyAccount, billPayData.verifyAccount, 'Verify Account');
+    await this.expectValue(this.verifyAccount, billPayData.verifyAccount, 'Verify Account');
 
-    await this.amount.fill(amount);
-    await expect(this.amount).toHaveValue(amount);
+    await this.fillElement(this.amount, amount, 'Amount');
+    await this.expectValue(this.amount, amount, 'Amount');
 
-    await this.fromAccount.selectOption(fromAccount);
-    await expect(this.fromAccount).toHaveValue(fromAccount);
+    await this.selectOption(this.fromAccount, fromAccount, 'From Account');
+    await this.expectValue(this.fromAccount, fromAccount, 'From Account');
 
-    await this.sendPaymentButton.click();
-    await expect(this.confirmationMessage).toHaveText(billPayData.confirmationMessage);
-
-    console.log(`Bill paid successfully from account ${fromAccount} with amount ${amount}`);
+    await this.clickElement(this.sendPaymentButton, 'Send Payment Button');
+    await this.expectText(this.confirmationMessage, billPayData.confirmationMessage, 'Confirmation Message');
   }
 }

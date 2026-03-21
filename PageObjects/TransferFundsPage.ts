@@ -1,9 +1,8 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './BasePage';
 import transferData from '../fixtures/transferData.json';
 
-
-export class TransferFundsPage {
-  readonly page: Page;
+export class TransferFundsPage extends BasePage {
   readonly transferFundsLink: Locator;
   readonly amountInput: Locator;
   readonly fromAccountSelect: Locator;
@@ -12,7 +11,7 @@ export class TransferFundsPage {
   readonly confirmationHeader: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.transferFundsLink = page.locator('//a[normalize-space()="Transfer Funds"]');
     this.amountInput = page.locator('//input[@id="amount"]');
     this.fromAccountSelect = page.locator('//select[@id="fromAccountId"]');
@@ -20,9 +19,10 @@ export class TransferFundsPage {
     this.transferButton = page.locator('input.button');
     this.confirmationHeader = page.getByText('Transfer Complete!');
   }
+
   async navigateToTransferPage() {
     await expect(this.transferFundsLink).toBeVisible();
-    await this.transferFundsLink.click();
+    await this.clickElement(this.transferFundsLink, 'Transfer Funds Link');
     await expect(this.fromAccountSelect).toBeVisible();
     await expect(this.amountInput).toBeVisible();
     await expect(this.toAccountSelect).toBeVisible();
@@ -46,21 +46,21 @@ export class TransferFundsPage {
 
   async transferFunds(fromAccount: string, toAccount: string, amount: string) {
     await expect(this.amountInput).toBeVisible();
-    await this.amountInput.fill(amount);
-    await expect(this.amountInput).toHaveValue(amount);
+    await this.fillElement(this.amountInput, amount, 'Amount Input');
+    await this.expectValue(this.amountInput, amount, 'Amount Input');
 
     await expect(this.fromAccountSelect).toBeVisible();
-    await this.fromAccountSelect.selectOption(fromAccount);
-    await expect(this.fromAccountSelect).toHaveValue(fromAccount);
+    await this.selectOption(this.fromAccountSelect, fromAccount, 'From Account Select');
+    await this.expectValue(this.fromAccountSelect, fromAccount, 'From Account Select');
 
     await expect(this.toAccountSelect).toBeVisible();
-    await this.toAccountSelect.selectOption(toAccount);
-    await expect(this.toAccountSelect).toHaveValue(toAccount);
+    await this.selectOption(this.toAccountSelect, toAccount, 'To Account Select');
+    await this.expectValue(this.toAccountSelect, toAccount, 'To Account Select');
 
     await expect(this.transferButton).toBeVisible();
-    await this.transferButton.click();
+    await this.clickElement(this.transferButton, 'Transfer Button');
 
     await expect(this.confirmationHeader).toBeVisible();
-    await expect(this.confirmationHeader).toHaveText(transferData.transferCompleteValText);
+    await this.expectText(this.confirmationHeader, transferData.transferCompleteValText, 'Confirmation Header');
   }
 }

@@ -1,7 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './BasePage';
 
-export class OpenAccountPage {
-  readonly page: Page;
+export class OpenAccountPage extends BasePage {
   readonly openAccountLink: Locator;
   readonly accountTypeSelect: Locator;
   readonly fromAccountSelect: Locator;
@@ -9,7 +9,7 @@ export class OpenAccountPage {
   readonly newAccountNumber: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.openAccountLink = page.locator('//a[normalize-space()="Open New Account"]');
     this.accountTypeSelect = page.locator('select#type');
     this.fromAccountSelect = page.locator('select#fromAccountId');
@@ -19,19 +19,20 @@ export class OpenAccountPage {
 
   async openNewSavingsAccount(): Promise<string> {
     await expect(this.openAccountLink).toBeVisible();
-    await this.openAccountLink.click();
-    await expect(this.page).toHaveURL(/openaccount/);
+    await this.clickElement(this.openAccountLink, 'Open Account Link');
+    await this.expectUrlMatch(/openaccount/);
 
     await expect(this.accountTypeSelect).toBeVisible();
-    await this.accountTypeSelect.selectOption('1');
+    await this.selectOption(this.accountTypeSelect, '1', 'Account Type Select');
 
     await expect(this.fromAccountSelect.first()).toBeVisible();
-    await this.fromAccountSelect.first().click();
+    await this.clickElement(this.fromAccountSelect.first(), 'From Account Select');
 
     await expect(this.openNewAccountButton).toBeVisible({ timeout: 5000 });
 
     await this.page.waitForTimeout(3000);
 
+    // native click for force options
     await this.openNewAccountButton.click({ force: true });
 
     await expect(this.newAccountNumber).toBeVisible({ timeout: 10000 });

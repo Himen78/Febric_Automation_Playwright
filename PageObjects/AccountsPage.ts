@@ -1,19 +1,19 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './BasePage';
 
-export class AccountsPage {
-  readonly page: Page;
+export class AccountsPage extends BasePage {
   readonly accountsOverviewLink: Locator;
   readonly balanceTable: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.accountsOverviewLink = page.locator('text=Accounts Overview');
     this.balanceTable = page.locator('table#accountTable');
   }
 
   async validateBalanceForAccount(accountNumber: string) {
-    await this.accountsOverviewLink.click();
-    await expect(this.page).toHaveURL(/overview/);
+    await this.clickElement(this.accountsOverviewLink, 'Accounts Overview Link');
+    await this.expectUrlMatch(/overview/);
 
     await expect(this.balanceTable).toBeVisible();
 

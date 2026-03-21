@@ -5,7 +5,8 @@ import userData from '../fixtures/userData.json';
 
 async function globalSetup(config: FullConfig) {
   const browser = await chromium.launch({headless:true});
-  const context = await browser.newContext();
+  const baseURL = config.projects[0]?.use.baseURL || config.projects[0]?.use.baseURL || 'https://parabank.parasoft.com/';
+  const context = await browser.newContext({ baseURL });
   const page = await context.newPage();
 
   const login = new LoginPage(page);

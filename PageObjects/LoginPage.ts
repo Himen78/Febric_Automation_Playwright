@@ -1,7 +1,7 @@
-import { Locator, Page } from "playwright/test";
+import { Locator, Page } from "@playwright/test";
+import { BasePage } from './BasePage';
 
-export class LoginPage {
-  readonly page: Page;
+export class LoginPage extends BasePage {
   readonly registerLink: Locator;
   readonly loginUsernameInput: Locator;
   readonly loginPasswordInput: Locator;
@@ -10,7 +10,7 @@ export class LoginPage {
   readonly accountsOverview: Locator;
 
   constructor(page: Page) {
-    this.page = page;
+    super(page);
     this.registerLink = page.locator('text=Register');
     this.loginUsernameInput = page.locator('input[name="username"]');
     this.loginPasswordInput = page.locator('input[name="password"]');
@@ -20,20 +20,20 @@ export class LoginPage {
   }
 
   async navigate() {
-    await this.page.goto('https://parabank.parasoft.com/');
+    await this.navigateTo('/');
   }
 
   async clickRegister() {
-    await this.registerLink.click();
+    await this.clickElement(this.registerLink, 'Register Link');
   }
 
   async login(username: string, password: string) {
-    await this.loginUsernameInput.fill(username);
-    await this.loginPasswordInput.fill(password);
-    await this.loginButton.click();
+    await this.fillElement(this.loginUsernameInput, username, 'Username Input');
+    await this.fillElement(this.loginPasswordInput, password, 'Password Input');
+    await this.clickElement(this.loginButton, 'Login Button');
   }
 
   async logout() {
-    await this.logoutLink.click();
+    await this.clickElement(this.logoutLink, 'Log Out Link');
   }
 }

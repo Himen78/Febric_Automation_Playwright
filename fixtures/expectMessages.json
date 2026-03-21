@@ -1,0 +1,9 @@
+{
+  "availableAccounts": "At least one available account should exist for transfer",
+  "skipApiTest": "Skipping API test because account creation failed",
+  "apiResponseSuccess": "API response should be successful",
+  "responseIsArray": "Response body should be an array",
+  "transactionsNotEmpty": "Transactions array should not be empty",
+  "transactionHasCorrectAccount": "Should have a transaction for the generated account number",
+  "transactionHasTransferAmount": "Should have a transaction matching the transfer amount"
+}
