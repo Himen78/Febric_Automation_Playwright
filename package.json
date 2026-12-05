@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "description": "ParaBank end-to-end UI + API test automation with Playwright and TypeScript",
-  "license": "ISC",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
