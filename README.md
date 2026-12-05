@@ -1,6 +1,7 @@
 # ParaBank E2E Test Automation (Playwright + TypeScript)
 
 [![Playwright Tests](https://github.com/Himen78/Febric_Automation_Playwright/actions/workflows/playwright.yml/badge.svg)](https://github.com/Himen78/Febric_Automation_Playwright/actions/workflows/playwright.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 End-to-end UI and API tests for the [ParaBank demo bank](https://parabank.parasoft.com/), built with [Playwright](https://playwright.dev/) and TypeScript.
 
@@ -117,3 +118,7 @@ Failed tests keep their trace, video and screenshot in `test-results/`. Open a t
 - `/new-test <scenario>`
 - `/ci-triage [run]`
 - `/upgrade-playwright [version]`
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Himen Patel.
