@@ -1,6 +1,6 @@
 {
   "availableAccounts": "At least one available account should exist for transfer",
-  "skipApiTest": "Skipping API test because account creation failed",
+  "skipApiTest": "Skipping because the account was not created by the previous test",
   "apiResponseSuccess": "API response should be successful",
   "responseIsArray": "Response body should be an array",
   "transactionsNotEmpty": "Transactions array should not be empty",

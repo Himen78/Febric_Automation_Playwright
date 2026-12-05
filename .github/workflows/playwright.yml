@@ -1,35 +1,177 @@
-# .github/workflows/playwright.yml
 name: Playwright Tests
 
 on:
   push:
-    branches: [ main ]
-  
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    # Nightly cross-browser run (06:00 UTC)
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser project to run
+        type: choice
+        options: [chromium, firefox, webkit, all]
+        default: chromium
+      grep:
+        description: Only run tests matching this tag or title (e.g. @smoke)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
 jobs:
-  test:
+  quality:
+    name: Type-check, lint, format
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20' # You can change this as needed
+          node-version-file: .nvmrc
+          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+  test:
+    name: Tests (${{ matrix.browser }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Push/PR: chromium. Nightly: all browsers. Manual: the browser picked in the form.
+        browser: >-
+          ${{ fromJSON(
+            (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.browser == 'all'))
+              && '["chromium","firefox","webkit"]'
+            || (github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.browser))
+            || '["chromium"]'
+          ) }}
+    env:
+      BASE_URL: ${{ vars.BASE_URL || 'https://parabank.parasoft.com/' }}
+      PARABANK_PASSWORD: ${{ secrets.PARABANK_PASSWORD || 'Test@1234' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Get Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
+
+      - name: Install Playwright browser
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Install Playwright system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.browser }}
+
+      # Keeps Ortoni's run history (trends, flaky/slow tests) across CI runs, per branch and browser.
+      - name: Restore Ortoni report history
+        uses: actions/cache/restore@v6
+        with:
+          path: ortoni-report/ortoni-data-history.sqlite
+          key: ortoni-history-${{ github.ref_name }}-${{ matrix.browser }}-${{ github.run_id }}
+          restore-keys: |
+            ortoni-history-${{ github.ref_name }}-${{ matrix.browser }}-
+            ortoni-history-main-${{ matrix.browser }}-
 
       - name: Run Playwright tests
-        run: npx playwright test
+        env:
+          GREP: ${{ inputs.grep }}
+        run: |
+          if [ -n "$GREP" ]; then
+            npx playwright test --project=${{ matrix.browser }} --grep "$GREP"
+          else
+            npx playwright test --project=${{ matrix.browser }}
+          fi
 
-      - name: Upload Playwright report
-        if: always() # Upload report even if tests fail
-        uses: actions/upload-artifact@v4
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: playwright-report
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Ortoni report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ortoni-report-${{ matrix.browser }}
+          path: ortoni-report/
+          retention-days: 14
+
+      - name: Save Ortoni report history
+        if: ${{ !cancelled() && hashFiles('ortoni-report/ortoni-data-history.sqlite') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ortoni-report/ortoni-data-history.sqlite
+          key: ortoni-history-${{ github.ref_name }}-${{ matrix.browser }}-${{ github.run_id }}
+
+      - name: Upload traces, videos and screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 7
+
+  # Publishes the chromium HTML report to GitHub Pages for main.
+  # Opt-in: enable Pages (Settings > Pages > Source: GitHub Actions) and set the repository variable PUBLISH_REPORT=true.
+  publish-report:
+    name: Publish report to GitHub Pages
+    needs: test
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLISH_REPORT == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: playwright-report-chromium
+          path: report
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: report
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

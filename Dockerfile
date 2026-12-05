@@ -1,12 +1,12 @@
-# Use the official Playwright image
-FROM mcr.microsoft.com/playwright:v1.52.0-jammy
+# Keep this tag in step with @playwright/test in package.json.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
-# Set working directory
 WORKDIR /app
+ENV CI=true
 
-# Copy package.json and install dependencies
-COPY package.json package-lock.json* ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Copy all test files and configs
 COPY . .
+
+CMD ["npx", "playwright", "test", "--project=chromium"]

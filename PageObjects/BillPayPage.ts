@@ -1,4 +1,4 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 import billPayData from '../fixtures/billPayData.json';
 
@@ -19,7 +19,7 @@ export class BillPayPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.billPayLink = page.locator('text=Bill Pay');
+    this.billPayLink = page.locator('#leftPanel').getByRole('link', { name: 'Bill Pay' });
     this.payeeName = page.locator('input[name="payee.name"]');
     this.address = page.locator('input[name="payee.address.street"]');
     this.city = page.locator('input[name="payee.address.city"]');
@@ -27,11 +27,11 @@ export class BillPayPage extends BasePage {
     this.zipCode = page.locator('input[name="payee.address.zipCode"]');
     this.phone = page.locator('input[name="payee.phoneNumber"]');
     this.account = page.locator('input[name="payee.accountNumber"]');
-    this.verifyAccount = page.locator('//input[@name="verifyAccount"]');
+    this.verifyAccount = page.locator('input[name="verifyAccount"]');
     this.amount = page.locator('input[name="amount"]');
     this.fromAccount = page.locator('select[name="fromAccountId"]');
     this.sendPaymentButton = page.locator('input[value="Send Payment"]');
-    this.confirmationMessage = page.getByText('Bill Payment Complete');
+    this.confirmationMessage = page.getByRole('heading', { name: billPayData.confirmationMessage });
   }
 
   async payBill(fromAccount: string, amount: string) {
@@ -68,7 +68,12 @@ export class BillPayPage extends BasePage {
     await this.selectOption(this.fromAccount, fromAccount, 'From Account');
     await this.expectValue(this.fromAccount, fromAccount, 'From Account');
 
+    // Check the API call itself: ParaBank shows a generic error page when it fails, which hides the real status.
+    const billPayResponse = this.page.waitForResponse((res) => res.url().includes('/services_proxy/bank/billpay'));
     await this.clickElement(this.sendPaymentButton, 'Send Payment Button');
-    await this.expectText(this.confirmationMessage, billPayData.confirmationMessage, 'Confirmation Message');
+    const response = await billPayResponse;
+    expect(response.ok(), `Bill Pay API returned ${response.status()}: ${await response.text()}`).toBeTruthy();
+
+    await this.expectVisible(this.confirmationMessage, 'Confirmation Message');
   }
 }

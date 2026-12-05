@@ -1,0 +1,46 @@
+name: Docker Image
+
+on:
+  pull_request:
+    paths: [Dockerfile, .dockerignore, package.json, package-lock.json]
+  push:
+    branches: [main]
+    paths: [Dockerfile, .dockerignore, package.json, package-lock.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker:
+    name: Build image and run tests in it
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check Docker image tag matches @playwright/test
+        run: |
+          pkg=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          grep -q "playwright:v${pkg}-" Dockerfile || { echo "::error file=Dockerfile::Docker image tag does not match @playwright/test ${pkg}"; exit 1; }
+
+      - run: docker build -t parabank-playwright .
+
+      - name: Run tests in container
+        run: |
+          mkdir -p playwright-report ortoni-report
+          docker run --rm --ipc=host -v "$PWD/playwright-report:/app/playwright-report" -v "$PWD/ortoni-report:/app/ortoni-report" parabank-playwright
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-docker
+          path: |
+            playwright-report/
+            ortoni-report/
+          retention-days: 7
