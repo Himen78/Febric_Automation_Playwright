@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class LoginPage extends BasePage {
@@ -7,33 +7,36 @@ export class LoginPage extends BasePage {
   readonly loginPasswordInput: Locator;
   readonly loginButton: Locator;
   readonly logoutLink: Locator;
-  readonly accountsOverview: Locator;
+  readonly accountsOverviewLink: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.registerLink = page.locator('text=Register');
+    this.registerLink = page.getByRole('link', { name: 'Register' });
     this.loginUsernameInput = page.locator('input[name="username"]');
     this.loginPasswordInput = page.locator('input[name="password"]');
     this.loginButton = page.locator('input[value="Log In"]');
-    this.logoutLink = page.locator('text=Log Out');
-    this.accountsOverview = page.locator('text=Accounts Overview');
+    this.logoutLink = page.locator('#leftPanel').getByRole('link', { name: 'Log Out' });
+    this.accountsOverviewLink = page.locator('#leftPanel').getByRole('link', { name: 'Accounts Overview' });
   }
 
-  async navigate() {
-    await this.navigateTo('/');
+  async navigate(): Promise<void> {
+    await this.navigateTo('/parabank/index.htm');
   }
 
-  async clickRegister() {
+  async clickRegister(): Promise<void> {
     await this.clickElement(this.registerLink, 'Register Link');
+    await this.expectUrlMatch(/register/);
   }
 
-  async login(username: string, password: string) {
+  async login(username: string, password: string): Promise<void> {
     await this.fillElement(this.loginUsernameInput, username, 'Username Input');
-    await this.fillElement(this.loginPasswordInput, password, 'Password Input');
+    await this.fillElement(this.loginPasswordInput, password, 'Password Input', { secret: true });
     await this.clickElement(this.loginButton, 'Login Button');
+    await this.expectVisible(this.logoutLink, 'Log Out Link');
   }
 
-  async logout() {
+  async logout(): Promise<void> {
     await this.clickElement(this.logoutLink, 'Log Out Link');
+    await this.expectVisible(this.loginButton, 'Login Button');
   }
 }

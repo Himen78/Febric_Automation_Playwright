@@ -1,5 +1,10 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
+
+export enum AccountType {
+  Checking = '0',
+  Savings = '1',
+}
 
 export class OpenAccountPage extends BasePage {
   readonly openAccountLink: Locator;
@@ -10,36 +15,27 @@ export class OpenAccountPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.openAccountLink = page.locator('//a[normalize-space()="Open New Account"]');
+    this.openAccountLink = page.locator('#leftPanel').getByRole('link', { name: 'Open New Account' });
     this.accountTypeSelect = page.locator('select#type');
     this.fromAccountSelect = page.locator('select#fromAccountId');
-    this.openNewAccountButton = page.locator('//input[@value="Open New Account"]');
-    this.newAccountNumber = page.locator('//a[@id="newAccountId"]');
+    this.openNewAccountButton = page.locator('input[value="Open New Account"]');
+    this.newAccountNumber = page.locator('a#newAccountId');
   }
 
-  async openNewSavingsAccount(): Promise<string> {
-    await expect(this.openAccountLink).toBeVisible();
+  /** Opens a new account funded from the first existing account and returns its number. */
+  async openNewAccount(type: AccountType = AccountType.Savings): Promise<string> {
     await this.clickElement(this.openAccountLink, 'Open Account Link');
     await this.expectUrlMatch(/openaccount/);
 
-    await expect(this.accountTypeSelect).toBeVisible();
-    await this.selectOption(this.accountTypeSelect, '1', 'Account Type Select');
+    await this.selectOption(this.accountTypeSelect, type, 'Account Type Select');
+    // The funding-account list is filled by an AJAX call; submitting before it loads fails silently.
+    await expect(this.fromAccountSelect.locator('option')).not.toHaveCount(0);
 
-    await expect(this.fromAccountSelect.first()).toBeVisible();
-    await this.clickElement(this.fromAccountSelect.first(), 'From Account Select');
+    await this.clickElement(this.openNewAccountButton, 'Open New Account Button');
+    return this.getText(this.newAccountNumber, 'New Account Number');
+  }
 
-    await expect(this.openNewAccountButton).toBeVisible({ timeout: 5000 });
-
-    await this.page.waitForTimeout(3000);
-
-    // native click for force options
-    await this.openNewAccountButton.click({ force: true });
-
-    await expect(this.newAccountNumber).toBeVisible({ timeout: 10000 });
-
-    const accountNumber = await this.newAccountNumber.textContent();
-    expect(accountNumber).not.toBeNull();
-    expect(accountNumber!.trim()).not.toBe('');
-    return accountNumber!.trim();
+  async openNewSavingsAccount(): Promise<string> {
+    return this.openNewAccount(AccountType.Savings);
   }
 }

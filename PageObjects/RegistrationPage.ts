@@ -1,4 +1,4 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 import userData from '../fixtures/registrationData.json';
 
@@ -31,63 +31,31 @@ export class RegistrationPage extends BasePage {
     this.password = page.locator('input[name="customer.password"]');
     this.confirmPassword = page.locator('input[name="repeatedPassword"]');
     this.registerButton = page.locator('input[value="Register"]');
-    this.welcomeText = page.locator('.title');
+    this.welcomeText = page.locator('#rightPanel h1.title');
   }
 
-  async registerNewUser(username: string, password: string) {
-    await expect(this.firstName).toBeVisible();
-    await this.fillElement(this.firstName, userData.firstName, 'First Name');
-    await this.expectValue(this.firstName, userData.firstName, 'First Name');
-
-    await expect(this.lastName).toBeVisible();
-    await this.fillElement(this.lastName, userData.lastName, 'Last Name');
-    await this.expectValue(this.lastName, userData.lastName, 'Last Name');
-
-    await expect(this.address).toBeVisible();
-    await this.fillElement(this.address, userData.address, 'Address');
-    await this.expectValue(this.address, userData.address, 'Address');
-
-    await expect(this.city).toBeVisible();
-    await this.fillElement(this.city, userData.city, 'City');
-    await this.expectValue(this.city, userData.city, 'City');
-
-    await expect(this.state).toBeVisible();
-    await this.fillElement(this.state, userData.state, 'State');
-    await this.expectValue(this.state, userData.state, 'State');
-
-    await expect(this.zipCode).toBeVisible();
-    await this.fillElement(this.zipCode, userData.zipCode, 'Zip Code');
-    await this.expectValue(this.zipCode, userData.zipCode, 'Zip Code');
-
-    await expect(this.phoneNumber).toBeVisible();
-    await this.fillElement(this.phoneNumber, userData.phoneNumber, 'Phone Number');
-    await this.expectValue(this.phoneNumber, userData.phoneNumber, 'Phone Number');
-
-    await expect(this.ssn).toBeVisible();
-    await this.fillElement(this.ssn, userData.ssn, 'SSN');
-    await this.expectValue(this.ssn, userData.ssn, 'SSN');
-
-    await expect(this.username).toBeVisible();
-    await this.fillElement(this.username, username, 'Username');
-    await this.expectValue(this.username, username, 'Username');
-
-    await expect(this.password).toBeVisible();
-    await this.fillElement(this.password, password, 'Password');
-    await this.expectValue(this.password, password, 'Password');
-
-    await expect(this.confirmPassword).toBeVisible();
-    await this.fillElement(this.confirmPassword, password, 'Confirm Password');
-    await this.expectValue(this.confirmPassword, password, 'Confirm Password');
-
-    await expect(this.registerButton).toBeVisible();
+  async registerNewUser(username: string, password: string): Promise<void> {
+    const fields: Array<[Locator, string, string]> = [
+      [this.firstName, userData.firstName, 'First Name'],
+      [this.lastName, userData.lastName, 'Last Name'],
+      [this.address, userData.address, 'Address'],
+      [this.city, userData.city, 'City'],
+      [this.state, userData.state, 'State'],
+      [this.zipCode, userData.zipCode, 'Zip Code'],
+      [this.phoneNumber, userData.phoneNumber, 'Phone Number'],
+      [this.ssn, userData.ssn, 'SSN'],
+      [this.username, username, 'Username'],
+    ];
+    for (const [locator, value, name] of fields) {
+      await this.fillElement(locator, value, name);
+      await this.expectValue(locator, value, name);
+    }
+    await this.fillElement(this.password, password, 'Password', { secret: true });
+    await this.fillElement(this.confirmPassword, password, 'Confirm Password', { secret: true });
     await this.clickElement(this.registerButton, 'Register Button');
   }
 
-  async verifyRegistrationSuccess(username: string) {
-    await this.page.waitForSelector('.title');
-    await this.welcomeText.waitFor({ state: 'visible' });
-    const welcomeMessage = await this.welcomeText.textContent();
-    expect(welcomeMessage).not.toBeNull();
-    expect(welcomeMessage).toContain(username);
+  async verifyRegistrationSuccess(username: string): Promise<void> {
+    await this.expectContainsText(this.welcomeText, username, 'Welcome Title');
   }
 }

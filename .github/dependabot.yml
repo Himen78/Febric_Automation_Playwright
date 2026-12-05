@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      playwright:
+        patterns: ['@playwright/*']
+      lint-and-types:
+        patterns: ['eslint*', '@eslint/*', 'typescript-eslint', 'typescript', 'prettier', '@types/*']
+    ignore:
+      # typescript-eslint does not support TypeScript 6+ yet.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+
+  # Keeps the Playwright image tag in the Dockerfile current. Merge it together with the @playwright/test bump.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

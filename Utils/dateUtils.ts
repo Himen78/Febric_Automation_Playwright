@@ -3,7 +3,7 @@ export function getFormattedTodayDate(): string {
     timeZone: 'America/New_York',
     month: '2-digit',
     day: '2-digit',
-    year: 'numeric'
+    year: 'numeric',
   });
   const dateStr = formatter.format(new Date());
   return dateStr.replace(/\//g, '-');

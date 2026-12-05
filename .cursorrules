@@ -1,39 +1,44 @@
-# Playwright Automation Framework AI Guidelines
+# Playwright Automation Framework: AI Guidelines
 
-You are an AI assistant working on a Playwright + TypeScript automation framework. When asked to create or update Page Objects and Tests, you MUST follow these specific project conventions strictly:
+You are working on a Playwright + TypeScript framework that tests ParaBank (`https://parabank.parasoft.com/`). Follow these conventions when you create or change Page Objects, API clients and tests.
 
-## 1. Page Object Model (POM) Rules
-- **Base Class:** All new Page Object classes MUST extend the `BasePage` class. Import it using relative paths (e.g., `import { BasePage } from './BasePage';`).
-- **Constructor:** The constructor must take a `Page` object and call `super(page);`.
-- **Locators:** 
-  - All locators must be defined as `readonly` class properties of type `Locator` (`import { Locator, Page } from '@playwright/test';`).
-  - Locators must be initialized inside the class constructor (e.g. `this.myButton = page.locator('.btn');`).
-- **Interactions & Actions:**
-  - **CRITICAL:** DO NOT use native Playwright actions like `locator.click()`, `locator.fill()`, or `expect(locator).toHaveText()` directly in Page Objects if an equivalent `BasePage` method exists.
-  - INSTEAD, use inherited methods from `BasePage` to ensure centralized logging:
-    - `await this.clickElement(locator, 'ElementName')`
-    - `await this.fillElement(locator, 'value', 'ElementName')`
-    - `await this.selectOption(locator, 'value', 'ElementName')`
-    - `await this.expectValue(locator, 'ExpectedValue', 'ElementName')`
-    - `await this.expectText(locator, 'ExpectedText', 'ElementName')`
+## 1. Page Object Model
 
-## 2. Test Fixture Registration (`baseTest.ts`)
-- When you create a **New Page Object**, you MUST register it in the custom test fixture file: `suite/baseTest.ts`.
-- **Steps to update `baseTest.ts`**:
-  1. Import the new Page Object class at the top.
-  2. Add the page object to the `CustomFixtures` type definition using camelCase.
-  3. Instantiate it inside the `baseTest.extend<CustomFixtures>({ ... })` block.
+- **Base class:** every Page Object extends `BasePage` (`import { BasePage } from './BasePage';`).
+- **Constructor:** takes a `Page` and calls `super(page)` first.
+- **Locators:** `readonly` properties of type `Locator`, initialized in the constructor. Parameterised locators (e.g. a table row for an account number) may be methods that return a `Locator`.
+- **Selector priority:** `getByRole` / `getByLabel` → stable attributes (`id`, `name`) → text. No XPath, no `nth-child` chains, no `force: true`.
+- **Actions and assertions go through `BasePage` helpers**, which log and wrap each call in a boxed `test.step` for the report:
+  - `navigateTo(path)`
+  - `clickElement(locator, 'Name')`
+  - `fillElement(locator, value, 'Name', { secret: true })` (use `secret` for passwords)
+  - `selectOption(locator, value, 'Name')`
+  - `expectVisible`, `expectValue`, `expectText` (string or RegExp), `expectContainsText`, `expectUrlMatch`
+  - `getText(locator, 'Name')`, which returns trimmed, non-empty text
+  - If you need an action that has no helper, add one to `BasePage`; don't call raw `locator.click()` / `fill()` in a Page Object.
+- Raw `expect(...)` in a Page Object is fine only for waits that have no helper, such as waiting for AJAX-filled `<option>`s: `await expect(select.locator('option')).not.toHaveCount(0)`.
+- Methods describe intent (`openNewAccount(type)`, `payBill(from, amount)`) and return what tests need.
 
-## 3. Test File Rules (`*.spec.ts`)
-- Tests MUST import `test` and `expect` from the custom fixture file (`import { test, expect } from './baseTest';` or similar relative path) instead of `@playwright/test`.
-- Tests should use the page object fixtures passed into the test context instead of instantiating them manually.
-  ```typescript
-  test('My test scenario', async ({ loginPage, registrationPage }) => {
-      await loginPage.login('user', 'pass');
-      await registrationPage.registerNewUser('newuser', 'password');
-  });
-  ```
+## 2. Fixture registration (`suite/baseTest.ts`)
 
-## 4. General Best Practices
-- Keep tests clean and readable; all complex logic should reside in the Page Objects.
-- Do not use `page.waitForTimeout()` unless absolutely necessary. Rely on Playwright's auto-waiting and assertions.
+When you add a Page Object or API client:
+
+1. Import it at the top.
+2. Add it to the `CustomFixtures` type in camelCase.
+3. Instantiate it in `baseTest.extend<CustomFixtures>({ ... })`: Page Objects get `{ page }`, API clients get `{ request }`.
+
+## 3. Tests (`tests/*.spec.ts`)
+
+- Import `test` and `expect` from `../suite/baseTest`, never from `@playwright/test`.
+- Use fixtures (`async ({ loginPage, transactionsApi }) => ...`); never `new XPage(page)` in a spec.
+- Tag every test: `test('title', { tag: ['@smoke', '@ui'] }, async (...) => ...)`. Tags in use: `@smoke`, `@ui`, `@api`, `@known-defect`.
+- Group with `test.step`. Test data and assertion messages live in `fixtures/*.json`.
+- Every test already starts logged in: the `setup` project (`tests/auth.setup.ts`) registers a fresh user and saves the session to `playwright/.auth/user.json`.
+- Use `test.describe.serial` only when tests really share state, and guard dependent tests with `test.skip(!value, reason)`.
+- A real application defect is marked with `test.fail()` plus an `issue` annotation. Don't weaken the assertion.
+
+## 4. General
+
+- No `page.waitForTimeout()`, no `test.only` (CI rejects it), no `console.log`: use `Logger` from `Utils/logger`.
+- Configuration comes from env vars via `config/env.ts` (see `.env.example`); never hard-code URLs or credentials.
+- Before you finish: run `npm run check` and `npm test`.

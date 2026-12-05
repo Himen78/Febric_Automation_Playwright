@@ -1,8 +1,22 @@
-
-# Playwright
+# Dependencies
 node_modules/
+
+# Playwright output
 /test-results/
 /playwright-report/
+/ortoni-report/
 /blob-report/
 /playwright/.cache/
-/package-lock.json
+/playwright/.auth/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
