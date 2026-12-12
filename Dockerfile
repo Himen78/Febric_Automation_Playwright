@@ -1,5 +1,5 @@
 # Keep this tag in step with @playwright/test in package.json.
-FROM mcr.microsoft.com/playwright:v1.65.2-noble
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
 
 WORKDIR /app
 ENV CI=true
